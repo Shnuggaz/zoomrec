@@ -38,6 +38,7 @@ services:
       SCRIBERR_MODEL: ${SCRIBERR_MODEL:-small}
       SCRIBERR_LANGUAGE: ${SCRIBERR_LANGUAGE:-de}
       SCRIBERR_DEVICE: ${SCRIBERR_DEVICE:-cpu}
+      SCRIBERR_COMPUTE_TYPE: ${SCRIBERR_COMPUTE_TYPE:-int8}
     ports:
       # Only reachable from the VM itself, use an SSH tunnel for remote access
       - "127.0.0.1:5901:5901"
