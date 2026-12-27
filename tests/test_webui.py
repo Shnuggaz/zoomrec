@@ -282,6 +282,20 @@ class WebUiTest(unittest.TestCase):
         self.assertTrue(response.get_data(as_text=True).startswith('WEBVTT'))
         self.assertEqual(self.client.get('/transcripts/..%2Fx.mp4.vtt').status_code, 404)
 
+    def test_transcript_text_download(self):
+        self.add_transcript()
+        self.login()
+        self.assertIn(f'href="/transcripts/{self.video}.txt"', self.client.get(f'/watch/{self.video}').get_data(as_text=True))
+        response = self.client.get(f'/transcripts/{self.video}.txt')
+        self.assertEqual(response.mimetype, 'text/plain')
+        self.assertIn('attachment', response.headers['Content-Disposition'])
+        text = response.get_data(as_text=True)
+        self.assertIn('[0:12] Heute: Eigenwerte <und> Eigenvektoren.', text)
+        self.assertIn('[1:02:05] Der Eigenwert kommt zur Prüfung.', text)
+        text = self.client.get(f'/transcripts/{self.video}.txt?plain=1').get_data(as_text=True)
+        self.assertIn('\nDer Eigenwert kommt zur Prüfung.', text)
+        self.assertNotIn('[0:12]', text)
+
     def test_transcript_badges_and_retry(self):
         from transcription import write_state
         status_dir = os.path.join(self.rec, '.zoomrec')

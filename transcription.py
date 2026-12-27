@@ -76,6 +76,16 @@ def to_vtt(segments):
     return '\n'.join(lines)
 
 
+def to_text(segments, title=None, timestamps=True):
+    """Plain text transcript, one segment per line, optionally with [h:mm:ss] marks."""
+    lines = [title, ''] if title else []
+    for segment in segments:
+        text = segment['text'].strip()
+        if text:
+            lines.append(f"[{format_timestamp(segment['start'])}] {text}" if timestamps else text)
+    return '\n'.join(lines) + '\n'
+
+
 def search_segments(segments, query):
     """Segments containing all words of the query (case-insensitive)."""
     words = [w for w in query.lower().split() if w]

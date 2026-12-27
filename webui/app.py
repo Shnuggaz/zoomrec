@@ -9,14 +9,15 @@ import shutil
 import time
 from datetime import datetime, timedelta
 
-from flask import (Flask, abort, flash, jsonify, redirect, render_template, request,
+from flask import (Flask, Response, abort, flash, jsonify, redirect, render_template, request,
                    send_file, session, url_for)
 from markupsafe import Markup, escape
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from transcription import (SCRIBERR_RUNNING, delete_transcript, format_timestamp, read_state,
-                           read_transcript, search_segments, transcript_path, vtt_path, write_state)
+                           read_transcript, search_segments, to_text, transcript_path, vtt_path,
+                           write_state)
 
 from zoomrec_core import (ERROR_SCREENSHOT_NAME, PREVIEW_FILE_NAME, STATUS_DIR_NAME, WEEKDAYS,
                           MeetingError,
@@ -400,6 +401,19 @@ def create_app(recordings_dir=None, meetings_csv=None, password=None, password_h
         if not os.path.isfile(path):
             abort(404)
         return send_file(path, mimetype='text/vtt', max_age=0)
+
+    @app.route('/transcripts/<name>.txt')
+    def transcript_text(name):
+        recording_path(name)
+        transcript = read_transcript(status_dir, name)
+        if not transcript:
+            abort(404)
+        base = name.rsplit('.', 1)[0]
+        plain = request.args.get('plain') == '1'
+        text = to_text(transcript['segments'], title=base.replace('_', ' '), timestamps=not plain)
+        filename = base + ('.txt' if not plain else '_ohne_Zeit.txt')
+        return Response(text, mimetype='text/plain; charset=utf-8',
+                        headers={'Content-Disposition': f'attachment; filename="{filename}"'})
 
     @app.route('/recordings/<name>/transcribe', methods=['POST'])
     def retranscribe(name):

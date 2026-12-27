@@ -416,6 +416,7 @@ mark { background: color-mix(in srgb, var(--wait) 35%, transparent); color: inhe
 .transcript > p { padding-bottom: 10px; display: flex; gap: 8px; align-items: center; }
 .transcript .alert form { margin-top: 8px; }
 .transcript-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.transcript-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .small-search { min-width: 220px; }
 .small-search input { padding: 7px 0; font-size: 0.9rem; }
 .segments { list-style: none; margin: 0 -8px; padding: 0; max-height: 420px; overflow: auto; scroll-behavior: smooth; }

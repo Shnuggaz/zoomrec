@@ -35,7 +35,11 @@
       <div class="transcript-head">
         <h2>Transkript</h2>
         {% if transcript %}
+        <div class="transcript-tools">
+          <a class="btn" href="{{ url_for('transcript_text', name=item.name) }}" title="Mit Zeitmarken">{{ icon('download', 16) }}<span>TXT</span></a>
+          <a class="btn" href="{{ url_for('transcript_text', name=item.name, plain=1) }}" title="Nur der Text">{{ icon('download', 16) }}<span>TXT ohne Zeit</span></a>
         <label class="search small-search">{{ icon('search', 15) }}<input type="search" id="transcript-filter" placeholder="Im Transkript suchen"></label>
+        </div>
         {% endif %}
       </div>
       {% if transcript %}
