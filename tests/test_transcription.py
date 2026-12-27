@@ -93,12 +93,13 @@ class ClientTest(ScriberrTestBase):
         audio = os.path.join(self.tmp, 'a.mp3')
         with open(audio, 'wb') as f:
             f.write(b'ID3fakeaudio')
-        job = ScriberrClient(self.url, 'test-key').submit(audio, 'VO Mathe', 'small', 'de', 'cpu', 'int8')
+        job = ScriberrClient(self.url, 'test-key').submit(audio, 'VO Mathe', 'small', 'de', 'cpu', 'int8', 8)
         self.assertEqual(job['id'], 'job1')
         path, content_type, body = FakeScriberr.requests[0]
         self.assertTrue(content_type.startswith('multipart/form-data; boundary='))
         self.assertIn(b'name="language"\r\n\r\nde', body)
         self.assertIn(b'name="model"\r\n\r\nsmall', body)
+        self.assertIn(b'name="batch_size"\r\n\r\n8', body)
         self.assertIn(b'filename="a.mp3"', body)
         self.assertIn(b'ID3fakeaudio', body)
 
@@ -247,6 +248,11 @@ class WorkerTest(ScriberrTestBase):
                                                    'SCRIBERR_MODEL': 'large-v3', 'SCRIBERR_DEVICE': 'cuda'})
         self.assertTrue(settings.enabled)
         self.assertEqual((settings.model, settings.device, settings.language), ('large-v3', 'cuda', 'de'))
+        self.assertEqual((settings.batch_size, settings.max_running), (8, 1))
+        settings = TranscriptionSettings.from_env({'SCRIBERR_BATCH_SIZE': '4', 'SCRIBERR_MAX_JOBS': '2'})
+        self.assertEqual((settings.batch_size, settings.max_running), (4, 2))
+        settings = TranscriptionSettings.from_env({'SCRIBERR_BATCH_SIZE': 'x', 'SCRIBERR_MAX_JOBS': '0'})
+        self.assertEqual((settings.batch_size, settings.max_running), (8, 1))
 
 
 if __name__ == '__main__':

@@ -150,10 +150,10 @@ class ScriberrClient:
         except (urllib.error.URLError, OSError, ValueError) as ex:
             raise ScriberrError(f"{method} {path} failed: {ex}") from None
 
-    def submit(self, audio_path, title, model, language, device, compute_type):
+    def submit(self, audio_path, title, model, language, device, compute_type, batch_size=None):
         boundary = uuid.uuid4().hex
         fields = {'title': title, 'model': model, 'language': language, 'device': device,
-                  'compute_type': compute_type, 'diarization': 'false'}
+                  'compute_type': compute_type, 'batch_size': batch_size, 'diarization': 'false'}
         parts = []
         for name, value in fields.items():
             if value:
@@ -187,7 +187,10 @@ class TranscriptionSettings:
     language: str = 'de'
     device: str = 'cpu'
     compute_type: str = 'int8'
-    max_running: int = 2
+    batch_size: int = 8
+    # One job at a time: two large models do not fit next to each other on a 12 GB GPU,
+    # and two CPU jobs take all cores of the VM.
+    max_running: int = 1
     poll_interval: int = 60
 
     @property
@@ -205,7 +208,17 @@ class TranscriptionSettings:
             language=env.get('SCRIBERR_LANGUAGE') or default.language,
             device=env.get('SCRIBERR_DEVICE') or default.device,
             compute_type=env.get('SCRIBERR_COMPUTE_TYPE') or default.compute_type,
+            batch_size=_positive_int(env.get('SCRIBERR_BATCH_SIZE'), default.batch_size),
+            max_running=_positive_int(env.get('SCRIBERR_MAX_JOBS'), default.max_running),
         )
+
+
+def _positive_int(value, default):
+    try:
+        number = int(str(value).strip())
+    except (TypeError, ValueError):
+        return default
+    return number if number > 0 else default
 
 
 class TranscriptionWorker:
@@ -291,7 +304,8 @@ class TranscriptionWorker:
                 return {**entry, 'status': 'failed', 'error': 'Could not extract audio'}
             title = name.rsplit('.', 1)[0]
             job = self.client.submit(audio, title, self.settings.model, self.settings.language,
-                                     self.settings.device, self.settings.compute_type)
+                                     self.settings.device, self.settings.compute_type,
+                                     self.settings.batch_size)
             logging.info("Submitted %s to Scriberr (job %s)" % (name, job['id']))
             return {**entry, 'status': job.get('status') or 'pending', 'job_id': job['id'], 'error': None}
         except ScriberrError as ex:
